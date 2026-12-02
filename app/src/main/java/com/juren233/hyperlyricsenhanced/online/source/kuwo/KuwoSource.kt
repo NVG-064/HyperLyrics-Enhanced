@@ -274,25 +274,15 @@ internal object KuwoLyricsParser {
         if (markers.none { it.groupValues[1] != "0" || it.groupValues[2] != "0" }) {
             return RawLine(begin, text, emptyList(), LineKind.AUXILIARY)
         }
-        val words = mutableListOf<LyricsWord>()
-        for (marker in markers) {
-            val first = marker.groupValues[1].toLongOrNull() ?: continue
-            val second = marker.groupValues[2].toLongOrNull() ?: continue
+        val words = markers.mapNotNull { marker ->
+            val first = marker.groupValues[1].toLongOrNull() ?: return@mapNotNull null
+            val second = marker.groupValues[2].toLongOrNull() ?: return@mapNotNull null
             val content = marker.groupValues[3]
             val relative = Math.floorDiv(first + second, scale.beginDivisor)
             val duration = Math.floorDiv(first - second, scale.durationDivisor)
             val wordBegin = begin + relative
-            if (content.isEmpty() || wordBegin < begin) continue
-            val wordEnd = wordBegin + duration.coerceAtLeast(0L)
-            val previous = words.lastOrNull()
-            if (content.isBlank() && previous != null) {
-                words[words.lastIndex] = previous.copy(
-                    end = maxOf(previous.end, wordEnd),
-                    text = previous.text + content,
-                )
-            } else if (content.isNotBlank() && duration > 0) {
-                words += LyricsWord(wordBegin, wordEnd, content)
-            }
+            if (content.isBlank() || duration <= 0 || wordBegin < begin) return@mapNotNull null
+            LyricsWord(wordBegin, wordBegin + duration, content)
         }
         return RawLine(begin, text, words, LineKind.TIMED)
     }

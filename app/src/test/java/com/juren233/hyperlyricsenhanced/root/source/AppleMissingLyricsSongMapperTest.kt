@@ -153,14 +153,14 @@ class AppleMissingLyricsSongMapperTest {
     }
 
     @Test
-    fun `map synthesizes Apple word timings when source only has line timed lrc`() {
+    fun `map falls back to line timed lrc when word timing is unavailable`() {
         val baseSong = Song(id = "123", name = "歌", duration = 5_000L)
         val mapped = AppleMissingLyricsSongMapper.map(
             baseSong = baseSong,
             wordLines = null,
             lrcLines = listOf(
                 LrcLine(0L, "第一句", translation = "译句"),
-                LrcLine(1_000L, "Hello world"),
+                LrcLine(1_000L, "第二句"),
             ),
             sourceInfo = AppleMissingLyricsSourceInfo(
                 selectedSource = "NE",
@@ -170,12 +170,8 @@ class AppleMissingLyricsSongMapperTest {
             ),
         ) ?: error("expected mapped song")
 
-        assertEquals(listOf("第一句", "Hello world"), mapped.lyrics!!.map { it.text })
-        assertEquals(listOf("第", "一", "句"), mapped.lyrics!![0].words!!.map { it.text })
-        assertEquals(listOf("Hello ", "world"), mapped.lyrics!![1].words!!.map { it.text })
-        assertTrue(mapped.lyrics!!.all { line ->
-            line.words!!.all { it.begin >= line.begin && it.end <= line.end && it.end > it.begin }
-        })
+        assertEquals(listOf("第一句", "第二句"), mapped.lyrics!!.map { it.text })
+        assertTrue(mapped.lyrics!!.all { it.words.isNullOrEmpty() })
         assertEquals("译句", mapped.lyrics!![0].translation)
         assertEquals("NE", mapped.metadata?.getString(LyricMetadataKeys.APPLE_MISSING_LYRICS_SOURCE))
     }
@@ -278,26 +274,7 @@ class AppleMissingLyricsSongMapperTest {
         ) ?: error("expected mapped song")
 
         assertEquals(4_000L, mapped.lyrics!![0].end)
-        assertEquals(listOf("第", "一", "句"), mapped.lyrics!![0].words!!.map { it.text })
-        assertTrue("plain LRC long outro should cap singing end", mapped.lyrics!![1].end < 40_000L)
-    }
-
-    @Test
-    fun `non TTML plain LRC with long gap caps singing end for interlude dots and word sweep`() {
-        val mapped = AppleMissingLyricsSongMapper.map(
-            baseSong = Song(id = "123", name = "歌", duration = 40_000L),
-            wordLines = listOf(
-                LyricsLine(1_000L, 25_000L, listOf(word(1_000L, 25_000L, "Hello world"))),
-                LyricsLine(25_000L, 29_000L, listOf(word(25_000L, 29_000L, "Next verse"))),
-            ),
-            lrcLines = null,
-            sourceInfo = AppleMissingLyricsSourceInfo("QM", emptyList()),
-        ) ?: error("expected mapped song")
-
-        val first = mapped.lyrics!![0]
-        assertTrue("gap should be >=7s for countdown dots", 25_000L - first.end >= 7_000L)
-        assertEquals(listOf("Hello ", "world"), first.words!!.map { it.text })
-        assertEquals(first.end, first.words!!.last().end)
+        assertEquals(40_000L, mapped.lyrics!![1].end)
     }
 
 }

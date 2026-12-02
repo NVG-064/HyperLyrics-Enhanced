@@ -88,7 +88,7 @@ internal object AppleMissingLyricsSongMapper {
                     words.maxOfOrNull(LyricWord::end)?.takeIf { it > line.start },
                     line.secondaryWords.maxOfOrNull { it.end }?.takeIf { it > line.start },
                 ).maxOrNull()
-                val rawEnd = when {
+                val end = when {
                     preserveSourceWhitespace -> explicitEnd
                     nextStart != null -> explicitEnd?.coerceAtMost(nextStart)
                     wordTimed -> explicitEnd
@@ -97,27 +97,12 @@ internal object AppleMissingLyricsSongMapper {
                     ?: baseSong.duration.takeIf { it > line.start }
                     ?: explicitEnd
                     ?: (line.start + DEFAULT_LAST_LINE_DURATION_MS)
-                val end = if (!preserveSourceWhitespace && !wordTimed && (nextStart == null || rawEnd == nextStart)) {
-                    AppleWordTimingNormalizer.capPlainLineEndIfLongBreak(text, line.start, rawEnd)
-                } else {
-                    rawEnd
-                }
-                val normalizedWords = if (preserveSourceWhitespace) {
-                    words
-                } else {
-                    AppleWordTimingNormalizer.normalizeForAppleMusic(
-                        rawWords = words,
-                        lineText = text,
-                        lineBegin = line.start,
-                        lineEnd = end,
-                    )
-                }
                 RichLyricLine(
                     begin = line.start,
                     end = end,
                     duration = end - line.start,
                     text = text,
-                    words = normalizedWords,
+                    words = words,
                     secondary = line.secondaryWords.joinToString("") { it.text }
                         .takeIf(String::isNotBlank),
                     secondaryWords = line.secondaryWords.takeIf { it.isNotEmpty() }?.map { word ->
@@ -140,30 +125,19 @@ internal object AppleMissingLyricsSongMapper {
                 .distinctBy(LrcLine::startTimeMs)
                 .toList()
             normalizedLrcLines.mapIndexed { index, line ->
-                val text = if (preserveSourceWhitespace) line.content else line.content.trim()
                 val nextStart = normalizedLrcLines
                     .getOrNull(index + 1)
                     ?.startTimeMs
                     ?.takeIf { it > line.startTimeMs }
-                val rawEnd = nextStart
+                val end = nextStart
                     ?: baseSong.duration.takeIf { it > line.startTimeMs }
                     ?: (line.startTimeMs + DEFAULT_LAST_LINE_DURATION_MS)
-                val end = if (preserveSourceWhitespace) {
-                    rawEnd
-                } else {
-                    AppleWordTimingNormalizer.capPlainLineEndIfLongBreak(text, line.startTimeMs, rawEnd)
-                }
-                val synthesizedWords = if (preserveSourceWhitespace) {
-                    emptyList()
-                } else {
-                    AppleWordTimingNormalizer.synthesizeWordTimings(text, line.startTimeMs, end)
-                }
                 RichLyricLine(
                     begin = line.startTimeMs,
                     end = end,
                     duration = end - line.startTimeMs,
-                    text = text,
-                    words = synthesizedWords,
+                    text = if (preserveSourceWhitespace) line.content else line.content.trim(),
+                    words = emptyList(),
                     translation = line.translation?.trim()?.takeIf(String::isNotEmpty)
                         ?: findTranslation(
                             startTimeMs = line.startTimeMs,
