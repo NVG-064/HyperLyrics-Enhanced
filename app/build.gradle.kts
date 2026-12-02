@@ -575,7 +575,7 @@ val generateGenerationRelayDex = tasks.register<GenerateGenerationRelayDex>("gen
     androidJar.from(androidComponents.sdkComponents.bootClasspath)
     d8Executable.set(
         androidComponents.sdkComponents.sdkDirectory.map {
-            it.file("build-tools/${android.buildToolsVersion}/d8.bat")
+            it.file("build-tools/${android.buildToolsVersion}/d8")
         },
     )
     minApi.set(checkNotNull(android.defaultConfig.minSdk))
@@ -720,7 +720,7 @@ androidComponents {
             apkDirectory.set(variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK))
             dexdumpExecutable.set(
                 androidComponents.sdkComponents.sdkDirectory.map {
-                    it.file("build-tools/${android.buildToolsVersion}/dexdump.exe")
+                    it.file("build-tools/${android.buildToolsVersion}/dexdump")
                 },
             )
             report.set(layout.buildDirectory.file("reports/lyriconDispatcherRewrite/${variant.name}.txt"))

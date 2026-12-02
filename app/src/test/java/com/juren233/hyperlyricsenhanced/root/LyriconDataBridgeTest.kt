@@ -658,6 +658,7 @@ class LyriconDataBridgeTest {
             ),
         )
         assertTrue(LyriconDataBridge.replaceSameSongContent(earlierSource))
+        assertEquals(null, LyriconDataBridge.currentInterludeType)
         assertTrue(LyriconDataBridge.updatePosition(7_000L))
         assertEquals(null, LyriconDataBridge.currentInterludeType)
         assertEquals("Early next", LyriconDataBridge.currentLyric)
